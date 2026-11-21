@@ -9,6 +9,8 @@ const MESSAGES = {
   NOT_PLAYABLE: 'Kartu itu tidak bisa dimainkan sekarang.',
   BAD_COLOR: 'Pilih warna dulu.',
   NO_PENDING: 'Tidak ada tambahan yang harus diterima.',
+  HAS_PLAYABLE: 'Masih ada kartu yang bisa kamu mainkan.',
+  CANNOT_PASS: 'Ambil kartu dulu sebelum lewat.',
   NEED_TARGET: 'Pilih lawan untuk tukar kartu.',
   BAD_TARGET: 'Lawan itu tidak bisa dipilih.',
   NOT_IN_GAME: 'Kamu tidak ikut ronde ini.',
@@ -96,6 +98,7 @@ export function createGame(players, settings, rng) {
 
 export function canPlay(state, card) {
   if (state.pending) return (DRAW_VALUE[card.kind] || 0) >= state.pending.last;
+  if (state.mustPlay) return card.id === state.mustPlay;
   if (isWild(card.kind)) return true;
   if (card.color === state.color) return true;
   const top = topCard(state);
@@ -103,7 +106,7 @@ export function canPlay(state, card) {
   return card.kind === top.kind;
 }
 
-function play(state, p, action, events) {
+function play(state, p, action, events, rng) {
   const idx = p.hand.findIndex(c => c.id === action.cardId);
   if (idx < 0) fail('NOT_IN_HAND');
   const c = p.hand[idx];
@@ -122,6 +125,8 @@ function play(state, p, action, events) {
   }
 
   p.hand.splice(idx, 1);
+  state.mustPlay = null;
+  state.drewOne = false;
   state.discard.push(c);
   state.color = c.color ?? action.color;
   const drama = p.hand.length === 0 ? 2 : (isWild(c.kind) || c.kind === 'd4') ? 1 : 0;
@@ -163,39 +168,66 @@ function play(state, p, action, events) {
     } else {
       // Tanpa tumpuk: korban langsung mengambil dan kehilangan giliran.
       events.push({ type: 'penalty', who: victim.id, count: value, auto: true });
-      drawCards(state, victim, value, 'penalty', events);
+      drawCards(state, victim, value, 'penalty', events, rng);
       step = 2;
     }
   }
   advance(state, step);
 }
 
-// Ambil `n` kartu dari tumpukan untuk pemain `p`.
-function drawCards(state, p, n, reason, events) {
-  let drawn = 0;
-  while (drawn < n && state.draw.length) {
-    p.hand.push(state.draw.pop());
-    p.uwu = false;
-    drawn++;
-  }
-  if (drawn) events.push({ type: 'drew', who: p.id, count: drawn, reason });
+// Kartu buangan (kecuali teratas) dan kartu pemain gugur dikocok jadi tumpukan baru.
+function reshuffle(state, events, rng) {
+  const top = state.discard.pop();
+  const pool = state.discard.concat(state.aside);
+  state.discard = top ? [top] : [];
+  state.aside = [];
+  if (!pool.length) return;
+  state.draw = shuffle(pool, rng);
+  events.push({ type: 'reshuffled' });
 }
 
-function acceptPenalty(state, p, events, auto) {
+// Ambil `n` kartu (atau sampai dapat kartu yang bisa dimainkan) untuk pemain `p`.
+// Mengembalikan kartu terakhir yang diambil, atau null kalau tidak ada kartu sama sekali.
+function drawCards(state, p, n, reason, events, rng, untilPlayable = false) {
+  let drawn = 0, last = null;
+  while (untilPlayable || drawn < n) {
+    if (!state.draw.length) reshuffle(state, events, rng);
+    if (!state.draw.length) break;
+    last = state.draw.pop();
+    p.hand.push(last);
+    p.uwu = false;
+    drawn++;
+    if (untilPlayable && canPlay(state, last)) break;
+  }
+  if (drawn) events.push({ type: 'drew', who: p.id, count: drawn, reason });
+  return last;
+}
+
+function drawTurn(state, p, events, rng) {
+  if (state.pending) { acceptPenalty(state, p, events, false, rng); return; }
+  if (state.mustPlay || state.drewOne || p.hand.some(c => canPlay(state, c))) fail('HAS_PLAYABLE');
+  const untilPlayable = state.settings.drawUntilPlayable;
+  const last = drawCards(state, p, 1, 'draw', events, rng, untilPlayable);
+  if (!last || !canPlay(state, last)) { advance(state, 1); return; }
+  if (untilPlayable) state.mustPlay = last.id;
+  else state.drewOne = true;
+}
+
+function acceptPenalty(state, p, events, auto, rng) {
   const count = state.pending.total;
   state.pending = null;
   events.push({ type: 'penalty', who: p.id, count, auto });
-  drawCards(state, p, count, 'penalty', events);
+  drawCards(state, p, count, 'penalty', events, rng);
   advance(state, 1);
 }
 
 // Dijalankan setiap kali giliran berpindah: menerima tambahan otomatis kalau
 // pemain tidak punya kartu tambah untuk membalas, lalu mengumumkan giliran.
-function resolveTurnStart(state, events) {
+function resolveTurnStart(state, events, rng) {
   while (state.phase === 'playing') {
     const p = current(state);
     if (state.pending && state.settings.autoAccept && !p.hand.some(c => canPlay(state, c))) {
-      acceptPenalty(state, p, events, true);
+      acceptPenalty(state, p, events, true, rng);
       continue;
     }
     events.push({ type: 'turn', who: p.id });
@@ -211,13 +243,19 @@ export function applyAction(state0, playerId, action, rng) {
   if (!p || p.out) fail('NOT_IN_GAME');
   if (current(state) !== p) fail('NOT_YOUR_TURN');
   switch (action?.type) {
-    case 'play': play(state, p, action, events); break;
+    case 'play': play(state, p, action, events, rng); break;
+    case 'draw': drawTurn(state, p, events, rng); break;
+    case 'pass':
+      if (!state.drewOne) fail('CANNOT_PASS');
+      state.drewOne = false;
+      advance(state, 1);
+      break;
     case 'accept':
       if (!state.pending) fail('NO_PENDING');
-      acceptPenalty(state, p, events, false);
+      acceptPenalty(state, p, events, false, rng);
       break;
     default: fail('BAD_ACTION');
   }
-  resolveTurnStart(state, events);
+  resolveTurnStart(state, events, rng);
   return { state, events };
 }
