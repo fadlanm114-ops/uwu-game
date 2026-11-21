@@ -380,7 +380,7 @@ Kejadian (untuk suara, animasi, dan baris kejadian): `played`, `drew`, `penalty`
 1. Pemilik proyek membuat akun Cloudflare gratis (tanpa kartu kredit) dan menjalankan `npx wrangler login` di laptop, lalu menyetujuinya di browser.
 2. Pembuat menjalankan `npx wrangler deploy`. Saat pertama kali, Cloudflare meminta nama subdomain `workers.dev`, dan pemilik proyek yang memilih namanya.
 3. Alamat game: `https://uwu.<subdomain>.workers.dev`. Alamat ini tidak diiklankan, dan halaman diberi `noindex` serta `robots.txt` supaya tidak muncul di mesin pencari.
-4. Sudah diunggah (2026-11-21): `https://uwu.fadlanm114.workers.dev`. Subdomain diberikan otomatis oleh Cloudflare dari nama akun. Di Windows, pakai `npx.cmd` kalau PowerShell memblokir `npx`. Uji dua HP (`BASE_URL=… npm run e2e`) lolos di alamat ini.
+4. Sudah diunggah (2026-11-21): `https://uwu.udilzeta.workers.dev`. Subdomain otomatis dari nama akun diganti jadi `udilzeta` atas permintaan pemilik proyek (lewat API Cloudflare: hapus subdomain lama, daftar yang baru, lalu `wrangler deploy` ulang). Di Windows, pakai `npx.cmd` kalau PowerShell memblokir `npx`. Uji dua HP (`BASE_URL=… npm run e2e`) lolos di alamat ini.
 
 **Aset gambar:** semua kartu, ikon, dan latar digambar dengan CSS/SVG di dalam kode, tanpa file gambar. Tidak ada aset yang diambil dari aplikasi UNO atau game lain.
 
