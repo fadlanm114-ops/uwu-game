@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#150A27">
+<title>uwu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<div id="app">
+  <canvas id="amb"></canvas>
+  <header id="top">
+    <div class="brand"><span class="logo-mini">uwu</span><span class="chip" id="roomChip">Room ----</span><span class="conn" id="connChip" hidden>Menyambung…</span></div>
+    <div class="tools">
+      <button id="btnMusic" class="icon-btn" type="button" aria-label="Matikan musik">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 16.5V3.5c2.2.6 4.5 2 5 4.3"/><path transform="translate(3 9.6) scale(.62)" d="M5.2 9.8 5.8 3.8l4 3.2a8 8 0 0 1 4.4 0l4-3.2.6 6c.8 1 1.2 2.2 1.2 3.4 0 3.6-3.6 6.3-8 6.3s-8-2.7-8-6.3c0-1.2.4-2.4 1.2-3.4z" fill="currentColor" stroke="none"/><path class="x" d="M3.5 3.5l17 17" style="display:none"/></svg>
+      </button>
+      <button id="btnMute" class="icon-btn" type="button" aria-label="Matikan suara">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(-.6 5) scale(.62)" d="M5.2 9.8 5.8 3.8l4 3.2a8 8 0 0 1 4.4 0l4-3.2.6 6c.8 1 1.2 2.2 1.2 3.4 0 3.6-3.6 6.3-8 6.3s-8-2.7-8-6.3c0-1.2.4-2.4 1.2-3.4z" fill="currentColor" stroke="none"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" style="display:none"/></svg>
+      </button>
+      <button id="btnMenu" class="pill-btn" type="button">Menu</button>
+    </div>
+  </header>
+  <section id="seats" aria-label="Lawan"></section>
+  <section id="table">
+    <div id="felt"></div>
+    <div id="ringWrap"><svg id="ring" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="93" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2" stroke-dasharray="1.5 8" stroke-linecap="round"/>
+      <g class="arrows" fill="rgba(255,255,255,.55)">
+        <path d="M95 2.5 107 7.5 95 12.5z"/>
+        <path d="M95 2.5 107 7.5 95 12.5z" transform="rotate(120 100 100)"/>
+        <path d="M95 2.5 107 7.5 95 12.5z" transform="rotate(240 100 100)"/>
+      </g>
+    </svg></div>
+    <div id="dirLabel">searah jarum jam</div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="piles">
+      <button id="drawPile" type="button" aria-label="Ambil kartu dari tumpukan">
+        <div class="card back"><div class="panel"></div><span class="logo">u<b>w</b>u</span></div>
+        <div class="card back"><div class="panel"></div><span class="logo">u<b>w</b>u</span></div>
+        <div class="card back"><div class="panel"></div><span class="logo">u<b>w</b>u</span></div>
+        <span class="pile-label"><span id="drawCount">0</span> kartu</span>
+      </button>
+      <div id="discard" aria-label="Kartu teratas"></div>
+      <div id="pending" hidden>+2</div>
+    </div>
+    <div id="colorTag" role="img" aria-label="Warna aktif"></div>
+  </section>
+  <div id="status">Menunggu…</div>
+  <div id="controls">
+    <button id="btnDraw" class="btn off" type="button">Ambil</button>
+    <div id="myMeter"><span id="myCount">0 / 25</span><div class="meter"><i id="myBar"></i></div><small>batas gugur</small></div>
+    <button id="btnUwu" type="button" aria-label="Panggil UWU">UWU!</button>
+  </div>
+  <div id="hand" aria-label="Kartumu"></div>
+</div>
+
+<div id="vignette"></div>
+<div id="spot"></div>
+<div id="dim"></div>
+<div id="flyLayer"></div>
+<canvas id="fx"></canvas>
+<div id="fxLayer"></div>
+<div id="banners"></div>
+<div id="flash"></div>
+
+<div id="home" class="overlay screen">
+  <div class="sheet">
+    <div class="fan" id="startFan"></div>
+    <h1 class="hero-logo" aria-label="uwu"><span>u</span><span>w</span><span>u</span></h1>
+    <div class="hero-sub">kartu tanpa ampun</div>
+    <div class="field">
+      <label for="nameInput">Nama kamu</label>
+      <input id="nameInput" class="inp" maxlength="12" autocomplete="nickname" placeholder="mis. Sari">
+    </div>
+    <div class="home-actions">
+      <button id="btnCreate" class="btn primary" type="button">Buat Room</button>
+      <div class="or">atau gabung pakai kode</div>
+      <div class="join-row">
+        <input id="codeInput" class="inp code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="KODE" aria-label="Kode room">
+        <button id="btnJoin" class="btn ghost" type="button">Gabung</button>
+      </div>
+    </div>
+    <p class="form-err" id="homeErr" role="alert"></p>
+  </div>
+</div>
+
+<div id="lobby" class="overlay screen" hidden>
+  <div class="sheet">
+    <div class="lobby-head">
+      <div><span class="mini-label">Kode room</span><div class="room-code" id="lobbyCode">----</div></div>
+      <button id="btnShare" class="btn ghost" type="button">Bagikan link</button>
+    </div>
+    <span class="sec-title">Pemain</span>
+    <ul class="plist" id="lobbyPlayers"></ul>
+    <span class="sec-title">Pengaturan</span>
+    <div class="opts" id="lobbySettings"></div>
+    <div class="lobby-foot">
+      <button id="btnStartGame" class="btn primary" type="button">Mulai</button>
+      <p class="note" id="lobbyNote"></p>
+      <button id="btnLeaveLobby" class="link-btn" type="button">Keluar room</button>
+    </div>
+  </div>
+</div>
+
+<div id="colorPick" class="overlay" hidden>
+  <div class="sheet">
+    <div class="colors">
+      <button type="button" data-c="pink" class="c-pink" aria-label="Pink"></button>
+      <button type="button" data-c="green" class="c-green" aria-label="Hijau"></button>
+      <button type="button" data-c="blue" class="c-blue" aria-label="Biru"></button>
+      <button type="button" data-c="yellow" class="c-yellow" aria-label="Kuning"></button>
+    </div>
+    <button type="button" class="x-btn cancel" aria-label="Batal"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 3l10 10M13 3 3 13"/></svg></button>
+  </div>
+</div>
+
+<div id="targetPick" class="overlay" hidden>
+  <div class="sheet">
+    <h2>Tukar kartu dengan siapa?</h2>
+    <p>Kartu 7: seluruh kartumu ditukar dengan satu lawan.</p>
+    <div class="targets"></div>
+    <button type="button" class="link-btn cancel">Batal</button>
+  </div>
+</div>
+
+<div id="end" class="overlay" hidden>
+  <div class="sheet">
+    <h2>MENANG!</h2>
+    <p></p>
+    <div class="tally"></div>
+    <div class="loser" hidden>
+      <span class="ava"></span>
+      <div><small>Yang kalah</small><b></b></div>
+      <button id="btnTod" class="btn tod-go" type="button">Truth or Dare</button>
+    </div>
+    <div class="row-btns">
+      <button id="btnToLobby" class="btn primary" type="button">Kembali ke lobi</button>
+    </div>
+    <p class="note end-wait" id="endWait"></p>
+  </div>
+</div>
+
+<div id="tod" class="overlay" hidden>
+  <div class="sheet">
+    <div class="tod-who"><span class="ava"></span><div><small>Hukuman buat</small><b></b></div></div>
+    <div class="tod-pick">
+      <button type="button" class="tod-btn truth" data-t="truth">TRUTH</button>
+      <button type="button" class="tod-btn dare" data-t="dare">DARE</button>
+    </div>
+    <div class="tod-card" hidden>
+      <div class="tod-inner">
+        <div class="tod-face front"><span class="tod-type">TRUTH</span><span class="tod-cat"></span><p class="tod-q"></p></div>
+        <div class="tod-face back"><span>u<b>w</b>u</span></div>
+      </div>
+    </div>
+    <p class="tod-hint"></p>
+    <div class="row-btns tod-actions" hidden>
+      <button id="todAgain" class="btn ghost" type="button">Acak lagi</button>
+      <button id="todDone" class="btn primary" type="button">Selesai</button>
+    </div>
+  </div>
+</div>
+
+<div id="menu" class="overlay" hidden>
+  <div class="sheet">
+    <h2>Menu</h2>
+    <div class="vols">
+      <label for="volMusic">Musik</label><input id="volMusic" type="range" min="0" max="150" step="5">
+      <label for="volSfx">Efek suara</label><input id="volSfx" type="range" min="0" max="100" step="5">
+    </div>
+    <p class="diag" id="sndDiag">Suara belum dimuat.</p>
+    <div class="menu-list">
+      <button id="btnLeaveGame" class="btn ghost" type="button">Keluar room</button>
+      <button type="button" class="btn primary cancel">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirm" class="overlay" hidden>
+  <div class="sheet">
+    <h2>Keluar room?</h2>
+    <p>Kalau ronde sedang berjalan, kartumu disisihkan dan kamu tidak bisa ikut lagi sampai ronde selesai.</p>
+    <div class="row-btns">
+      <button id="btnConfirmLeave" class="btn primary" type="button">Ya, keluar</button>
+      <button type="button" class="btn ghost cancel">Batal</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
