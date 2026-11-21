@@ -8,6 +8,8 @@ const MESSAGES = {
   NOT_IN_HAND: 'Kartu itu tidak ada di tanganmu.',
   NOT_PLAYABLE: 'Kartu itu tidak bisa dimainkan sekarang.',
   BAD_COLOR: 'Pilih warna dulu.',
+  NEED_TARGET: 'Pilih lawan untuk tukar kartu.',
+  BAD_TARGET: 'Lawan itu tidak bisa dipilih.',
   NOT_IN_GAME: 'Kamu tidak ikut ronde ini.',
   GAME_OVER: 'Ronde sudah selesai.',
   BAD_ACTION: 'Aksi tidak dikenal.'
@@ -48,6 +50,28 @@ function advance(state, steps) {
   state.turn = nextIndex(state, state.turn, steps || 1);
 }
 
+const active = state => state.players.filter(p => !p.out);
+
+function finish(state, winner, events) {
+  state.phase = 'ended';
+  state.winnerId = winner.id;
+  events.push({ type: 'won', who: winner.id, loser: state.loserId });
+}
+
+function swapHands(state, a, b, events) {
+  [a.hand, b.hand] = [b.hand, a.hand];
+  a.uwu = false; b.uwu = false;
+  events.push({ type: 'swapped', a: a.id, b: b.id });
+}
+
+// Kartu 0: setiap pemain aktif mengoper seluruh kartunya ke kursi berikutnya sesuai arah.
+function passHands(state, events) {
+  const received = new Map();
+  state.players.forEach((p, i) => { if (!p.out) received.set(nextIndex(state, i, 1), p.hand); });
+  state.players.forEach((p, i) => { if (!p.out) { p.hand = received.get(i); p.uwu = false; } });
+  events.push({ type: 'passed', dir: state.dir });
+}
+
 export function createGame(players, settings, rng) {
   const state = {
     players: players.map(p => ({ id: p.id, name: p.name, hand: [], out: false, uwu: false })),
@@ -83,13 +107,49 @@ function play(state, p, action, events) {
   const c = p.hand[idx];
   if (!canPlay(state, c)) fail('NOT_PLAYABLE');
   if (isWild(c.kind) && !COLORS.includes(action.color)) fail('BAD_COLOR');
+  const sz = state.settings.sevenZero && c.kind === 'num';
+  let target = null;
+  if (sz && c.value === 7 && p.hand.length > 1) {
+    const others = active(state).filter(x => x !== p);
+    if (action.targetId == null) {
+      if (others.length !== 1) fail('NEED_TARGET');
+      target = others[0];
+    } else {
+      target = others.find(x => x.id === action.targetId) || fail('BAD_TARGET');
+    }
+  }
 
   p.hand.splice(idx, 1);
   state.discard.push(c);
   state.color = c.color ?? action.color;
   const drama = p.hand.length === 0 ? 2 : (isWild(c.kind) || c.kind === 'd4') ? 1 : 0;
   events.push({ type: 'played', by: p.id, card: c, color: state.color, drama });
-  advance(state, 1);
+
+  if (c.kind === 'discard') {
+    const same = p.hand.filter(x => x.color === c.color);
+    if (same.length) {
+      p.hand = p.hand.filter(x => x.color !== c.color);
+      state.discard.splice(state.discard.length - 1, 0, ...same);
+      events.push({ type: 'discardAll', by: p.id, cards: same });
+    }
+  }
+  if (p.hand.length === 0) { finish(state, p, events); return; }
+
+  let step = 1;
+  if (target) swapHands(state, p, target, events);
+  else if (sz && c.value === 0) passHands(state, events);
+  else if (c.kind === 'skip') {
+    events.push({ type: 'skipped', who: state.players[nextIndex(state, state.turn, 1)].id });
+    step = 2;
+  } else if (c.kind === 'skipAll') {
+    events.push({ type: 'skippedAll', by: p.id });
+    step = 0;
+  } else if (c.kind === 'rev') {
+    state.dir *= -1;
+    events.push({ type: 'reversed', dir: state.dir });
+    if (active(state).length === 2) step = 0;
+  }
+  advance(state, step);
 }
 
 export function applyAction(state0, playerId, action, rng) {
@@ -103,6 +163,6 @@ export function applyAction(state0, playerId, action, rng) {
     case 'play': play(state, p, action, events); break;
     default: fail('BAD_ACTION');
   }
-  events.push({ type: 'turn', who: current(state).id });
+  if (state.phase === 'playing') events.push({ type: 'turn', who: current(state).id });
   return { state, events };
 }
