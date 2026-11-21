@@ -21,9 +21,9 @@ test('own hand only', () => {
   const json = JSON.stringify(v);
   for (const id of ['b1', 'b2', 'c1', 'd1']) assert.ok(!json.includes(`"${id}"`), id);
   assert.deepEqual(v.players, [
-    { id: 'a', cardCount: 3, out: false, uwu: false },
-    { id: 'b', cardCount: 2, out: false, uwu: false },
-    { id: 'c', cardCount: 1, out: false, uwu: true }
+    { id: 'a', name: 'A', cardCount: 3, out: false, uwu: false },
+    { id: 'b', name: 'B', cardCount: 2, out: false, uwu: false },
+    { id: 'c', name: 'C', cardCount: 1, out: false, uwu: true }
   ]);
   assert.equal(v.drawCount, 1);
   assert.equal(v.top.id, 'top');

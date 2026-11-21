@@ -26,7 +26,7 @@ export function viewFor(state, playerId) {
       uwu: playing && !!me && !me.out && !me.uwu && (n === 1 || (n === 2 && myTurn))
     },
     catchable: state.catchable,
-    players: state.players.map(p => ({ id: p.id, cardCount: p.hand.length, out: p.out, uwu: p.uwu })),
+    players: state.players.map(p => ({ id: p.id, name: p.name, cardCount: p.hand.length, out: p.out, uwu: p.uwu })),
     phase: state.phase,
     winnerId: state.winnerId,
     loserId: state.loserId
