@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8731", "--bind", "127.0.0.1", "--directory", "C:/Users/LENOVO/AppData/Local/Temp/claude/969102e30880aaf8/496162c2-e7ff-49ba-af2e-bcd2dd928ee7/scratchpad/uwu-mockup"],
       "port": 8731
+    },
+    {
+      "name": "uwu-dev",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["wrangler", "dev", "--port", "8787"],
+      "port": 8787
     }
   ]
 }

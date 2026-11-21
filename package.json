@@ -5,7 +5,10 @@
   "type": "module",
   "description": "uwu: game kartu tongkrongan, main bareng lewat HP",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "dev": "wrangler dev --ip 0.0.0.0",
+    "deploy": "wrangler deploy",
+    "smoke": "node scripts/smoke-ws.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.166.0"

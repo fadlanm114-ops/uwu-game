@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "uwu",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  // Halaman game dan file suara.
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // Satu Durable Object per kode room. Paket gratis hanya mendukung penyimpanan SQLite.
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}
