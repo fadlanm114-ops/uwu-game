@@ -178,7 +178,7 @@ Tidak ada kartu Liar biasa. Kartu Rolet Warna dari aturan kartu fisik sengaja ti
 - Kartu yang sudah keluar tidak diulang sampai semua kartu di bank habis dalam room itu.
 - Bank pertanyaan disimpan di satu file data supaya mudah ditambah atau diganti sendiri.
 - Batas isi: tanpa konten seksual, tanpa tantangan berbahaya (makanan aneh, alkohol, aksi fisik berisiko), tanpa uang, dan pesan ke orang lain harus aman dan tidak permanen.
-- Awal bank (contoh layar): 68 Truth dan 68 Dare. Porsi terbesar ada di tema romansa (Pasangan, Doi, Gebetan, Crush: 28 Truth dan 28 Dare), atas permintaan pemilik proyek.
+- Awal bank (contoh layar): 68 Truth dan 68 Dare. Porsi terbesar ada di tema romansa (Pasangan, Doi, Gebetan, Crush: 30 Truth dan 30 Dare), atas permintaan pemilik proyek.
 
 ## 7. Tampilan
 
