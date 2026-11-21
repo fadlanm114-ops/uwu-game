@@ -8,6 +8,7 @@ const MESSAGES = {
   NOT_IN_HAND: 'Kartu itu tidak ada di tanganmu.',
   NOT_PLAYABLE: 'Kartu itu tidak bisa dimainkan sekarang.',
   BAD_COLOR: 'Pilih warna dulu.',
+  NO_PENDING: 'Tidak ada tambahan yang harus diterima.',
   NEED_TARGET: 'Pilih lawan untuk tukar kartu.',
   BAD_TARGET: 'Lawan itu tidak bisa dipilih.',
   NOT_IN_GAME: 'Kamu tidak ikut ronde ini.',
@@ -94,6 +95,7 @@ export function createGame(players, settings, rng) {
 }
 
 export function canPlay(state, card) {
+  if (state.pending) return (DRAW_VALUE[card.kind] || 0) >= state.pending.last;
   if (isWild(card.kind)) return true;
   if (card.color === state.color) return true;
   const top = topCard(state);
@@ -148,8 +150,57 @@ function play(state, p, action, events) {
     state.dir *= -1;
     events.push({ type: 'reversed', dir: state.dir });
     if (active(state).length === 2) step = 0;
+  } else if (DRAW_VALUE[c.kind]) {
+    if (c.kind === 'wrd4') {
+      state.dir *= -1;
+      events.push({ type: 'reversed', dir: state.dir });
+    }
+    const value = DRAW_VALUE[c.kind];
+    const victim = state.players[nextIndex(state, state.turn, 1)];
+    if (state.settings.stacking) {
+      state.pending = { total: (state.pending ? state.pending.total : 0) + value, last: value };
+      events.push({ type: 'stacked', total: state.pending.total, last: value, victim: victim.id });
+    } else {
+      // Tanpa tumpuk: korban langsung mengambil dan kehilangan giliran.
+      events.push({ type: 'penalty', who: victim.id, count: value, auto: true });
+      drawCards(state, victim, value, 'penalty', events);
+      step = 2;
+    }
   }
   advance(state, step);
+}
+
+// Ambil `n` kartu dari tumpukan untuk pemain `p`.
+function drawCards(state, p, n, reason, events) {
+  let drawn = 0;
+  while (drawn < n && state.draw.length) {
+    p.hand.push(state.draw.pop());
+    p.uwu = false;
+    drawn++;
+  }
+  if (drawn) events.push({ type: 'drew', who: p.id, count: drawn, reason });
+}
+
+function acceptPenalty(state, p, events, auto) {
+  const count = state.pending.total;
+  state.pending = null;
+  events.push({ type: 'penalty', who: p.id, count, auto });
+  drawCards(state, p, count, 'penalty', events);
+  advance(state, 1);
+}
+
+// Dijalankan setiap kali giliran berpindah: menerima tambahan otomatis kalau
+// pemain tidak punya kartu tambah untuk membalas, lalu mengumumkan giliran.
+function resolveTurnStart(state, events) {
+  while (state.phase === 'playing') {
+    const p = current(state);
+    if (state.pending && state.settings.autoAccept && !p.hand.some(c => canPlay(state, c))) {
+      acceptPenalty(state, p, events, true);
+      continue;
+    }
+    events.push({ type: 'turn', who: p.id });
+    return;
+  }
 }
 
 export function applyAction(state0, playerId, action, rng) {
@@ -161,8 +212,12 @@ export function applyAction(state0, playerId, action, rng) {
   if (current(state) !== p) fail('NOT_YOUR_TURN');
   switch (action?.type) {
     case 'play': play(state, p, action, events); break;
+    case 'accept':
+      if (!state.pending) fail('NO_PENDING');
+      acceptPenalty(state, p, events, false);
+      break;
     default: fail('BAD_ACTION');
   }
-  if (state.phase === 'playing') events.push({ type: 'turn', who: current(state).id });
+  resolveTurnStart(state, events);
   return { state, events };
 }
