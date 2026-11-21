@@ -11,6 +11,20 @@ export function mulberry32(seed) {
   };
 }
 
+import { DEFAULT_SETTINGS } from '../src/game/rules.js';
+
+// State game lengkap dengan nilai bawaan; hanya isi yang perlu untuk tes.
+export function makeState({ players, top, color, draw = [], discard, aside = [], settings = {}, turn = 0, dir = 1,
+  pending = null, mustPlay = null, drewOne = false, catchable = [], outOrder = [] }) {
+  return {
+    players: players.map(p => ({ id: p.id, name: p.name ?? p.id.toUpperCase(), hand: p.hand ?? [], out: !!p.out, uwu: !!p.uwu })),
+    draw, discard: discard ?? (top ? [top] : []), aside,
+    color: color ?? top?.color ?? 'pink', dir, turn, pending, mustPlay, drewOne, catchable, outOrder,
+    phase: 'playing', winnerId: null, loserId: null,
+    settings: { ...DEFAULT_SETTINGS, ...settings }
+  };
+}
+
 let nextId = 0;
 export function card(kind, color = null, value = null, id = null) {
   return { id: id ?? 't' + (nextId++), kind, color, value };
